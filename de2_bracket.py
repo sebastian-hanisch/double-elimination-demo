@@ -2,9 +2,9 @@
 (Minor-/Major-Rundenstruktur) + Finale mit Bracket-Reset. Zum Vergleich auch der einfache Einzel-K.-o.
 (identisch zu Stueck 2).
 
-Verlierer-Baum-Konstruktion (per WebSearch verifiziert, siehe README): jede Runde des Gewinner-Baums
-liefert frische Verlierer, die in den Verlierer-Baum "durchfallen". Jede Verlierer-Baum-Runde ab der
-zweiten besteht aus zwei Phasen - Minor (die bisherigen Verlierer-Baum-Teilnehmer spielen gegeneinander)
+Verlierer-Baum-Konstruktion (Minor-/Major-Aufbau wie im Wikipedia-Artikel "Double-elimination tournament",
+siehe README): jede Runde des Gewinner-Baums liefert frische Verlierer, die in den Verlierer-Baum
+"durchfallen". Jede der k-1 Verlierer-Baum-Etappen (n = 2^k) besteht aus zwei Phasen - Minor (die bisherigen Verlierer-Baum-Teilnehmer spielen gegeneinander)
 und Major (die Minor-Sieger spielen gegen die frischen Gewinner-Baum-Verlierer derselben Ebene). Das
 verhindert, dass zwei Teams, die gerade erst gegeneinander gespielt haben, sofort wieder aufeinandertreffen -
 aber nur, wenn die frischen Verlierer GEKREUZT eingeordnet werden: in der Major-Phase trifft der Minor-Sieger i den
@@ -12,9 +12,8 @@ Verlierer des Nachbarspiels (i xor 1). So kommt es bis zur vorletzten Stufe zu k
 Spiels in der Major-Phase; in der letzten Stufe (Verlierer des Gewinner-Baum-Finales gegen den Rest des Verlierer-Baums),
 in den Minor-Runden (einfache Listenpaarung) und im Finale sind Wiederholungen möglich.
 
-Bewusste Vereinfachung (siehe README "Wo die Annahmen enden"): die GENAUE Paarung INNERHALB einer Minor-
-Runde (wer gegen wen) ist zwischen realen Turnierplattformen nicht einheitlich - hier eine einfache,
-wohldefinierte Regel (Reihenfolge der Verlierer-Baum-Liste), keine Behauptung, eine bestimmte Plattform
+Bewusste Vereinfachung (siehe README "Was diese Demo nicht kann"): für die GENAUE Paarung im Verlierer-Baum
+gibt es verschiedene Verfahren - innerhalb einer Minor-Runde steht hier eine einfache, wohldefinierte Regel (Reihenfolge der Verlierer-Baum-Liste), keine Behauptung, eine bestimmte Plattform
 exakt nachzubilden. Nur Zweierpotenzen als Teilnehmerzahl (kein Freilos-Fall)."""
 
 from __future__ import annotations

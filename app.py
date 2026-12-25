@@ -3,7 +3,7 @@ Sebastian Hanisch - Operations Research und Machine Learning
 
 Siebtes und letztes Stück der "Turnierplanung"-Linie der "Konzepte"-Reihe: eine echte strukturelle
 Variante von Stück 2 (K.-o.-System mit Setzliste) - ein Verlierer-Baum gibt jedem Team eine zweite
-Chance, wie in den meisten E-Sport-Turnieren üblich. Zwei Niederlagen werfen raus statt einer.
+Chance, ein im E-Sport häufiges Format. Zwei Niederlagen werfen raus statt einer.
 
 Lauffähig mit: streamlit run app.py
 """
@@ -41,8 +41,12 @@ def _tournaments(n_seeds, seed, favorite_edge):
 
 
 @st.cache_data(show_spinner=False)
-def _sweep():
-    return sweep_comparison(C.SWEEP_N_SEEDS_VALUES, C.SWEEP_REPS)
+def _sweep(favorite_edge):
+    return sweep_comparison(C.SWEEP_N_SEEDS_VALUES, C.SWEEP_REPS, favorite_edge=favorite_edge)
+
+
+def _de(x, spec=".1f"):
+    return format(x, spec).replace(".", ",")
 
 
 def _team_route(double_result, team):
@@ -61,8 +65,8 @@ st.title("🥈 Doppel-K.-o.-System: eine zweite Chance")
 st.markdown(
     """
 Beim K.-o.-System aus Stück 2 wirft eine einzige Niederlage sofort raus - ein einziger schlechter Tag
-kann den eigentlich stärksten Teilnehmer eliminieren. Das **Doppel-K.-o.-System** (Standard bei den
-meisten E-Sport-Turnieren) gibt jedem eine zweite Chance: wer im **Gewinner-Baum** verliert, fällt in
+kann den eigentlich stärksten Teilnehmer eliminieren. Das **Doppel-K.-o.-System** (im E-Sport sehr
+beliebt) gibt jedem eine zweite Chance: wer im **Gewinner-Baum** verliert, fällt in
 den **Verlierer-Baum** und kämpft sich zurück. Erst zwei Niederlagen werfen wirklich raus. Das Finale
 zwischen beiden Bäumen kann sogar zweimal gespielt werden (**Bracket-Reset**), wenn der Verlierer-Baum-
 Finalist das erste Finale gewinnt - beide stünden dann bei einer Niederlage.
@@ -92,7 +96,7 @@ with st.sidebar:
     st.header("⚙️ Einstellungen")
     n_seeds = st.select_slider("Teilnehmerzahl", options=C.N_SEEDS_OPTIONS, key="n_seeds_select")
     seed = st.slider("Zufalls-Seed", *bounds("seed_slider"), key="seed_slider",
-                      help="Bestimmt alle simulierten Spielergebnisse.")
+                      help="Bestimmt die Spielergebnisse der angezeigten Turniere; die Vergleichsdiagramme rechnen mit festen Seeds.")
     favorite_edge = st.slider(
         "Rating-Vorsprung Setzplatz 1", *bounds("favorite_edge_slider"), step=C.FAVORITE_EDGE_STEP,
         key="favorite_edge_slider", format="%d", help="0 = alle Teams gleich stark.",
@@ -133,21 +137,27 @@ with col_lb:
 st.caption(
     f"Turnier-Sieger: Setzplatz {double_result.champion} - {double_result.n_matches} Spiele insgesamt"
     + (", inklusive Bracket-Reset" if double_result.reset_happened else " (kein Bracket-Reset nötig)")
-    + ". Zum Vergleich: Einzel-K.-o. mit denselben Ratings/Setzliste (anderer Zufallslauf) hätte "
-    f"Setzplatz {single_result.champion} gewinnen lassen, in {len(single_result.matches)} Spielen."
+    + ". Zum Vergleich: Einzel-K.-o. mit denselben Ratings, derselben Setzliste und demselben Zufalls-Seed (die ersten "
+    f"beiden Gewinner-Baum-Runden fallen deshalb identisch aus) hätte Setzplatz {single_result.champion} gewinnen lassen, "
+    f"in {len(single_result.matches)} Spielen."
 )
 
 st.markdown("---")
 st.subheader("📐 Schützt der Verlierer-Baum den wirklich stärksten Teilnehmer?")
-sweep = _sweep()
+sweep = _sweep(favorite_edge)
 st.plotly_chart(build_win_probability_chart(sweep), width="stretch", key="win_prob_chart")
 current = next((s for s in sweep if s.n_seeds == n_seeds), None)
 if current is not None:
+    if favorite_edge == 0:
+        note = (f" Alle Teams sind gleich stark: rechnerisch hat jedes in beiden Formaten genau die Siegchance 1/{n_seeds}, "
+                "der Unterschied hier ist Zufall der Simulation.")
+    else:
+        note = (" Rechnerisch ist die Siegchance des Favoriten im Doppel-K.-o. höher; Unterschiede bis etwa 2,5 Prozentpunkte "
+                "liegen aber im Rauschen der Simulation.")
     st.caption(
-        f"Bei {n_seeds} Teams (Rating-Vorsprung {C.DEFAULT_FAVORITE_EDGE}, {current.n_reps:,} Wiederholungen): "
-        f"Einzel-K.-o. lässt den Favoriten in {current.p_favorite_wins_single:.1%} der Fälle gewinnen, "
-        f"Doppel-K.-o. in {current.p_favorite_wins_double:.1%} - die zweite Chance schützt echt vor "
-        "einem einzelnen schlechten Tag."
+        f"Bei {n_seeds} Teams (Rating-Vorsprung {favorite_edge}, {f'{current.n_reps:,}'.replace(',', '.')} Wiederholungen): "
+        f"Einzel-K.-o. lässt Setzplatz 1 in {_de(current.p_favorite_wins_single * 100)} % der Läufe gewinnen, "
+        f"Doppel-K.-o. in {_de(current.p_favorite_wins_double * 100)} %.{note}"
     )
 
 st.markdown("---")
@@ -155,10 +165,10 @@ st.subheader("🔬 Experiment: was kostet die zweite Chance an Spielen?")
 st.plotly_chart(build_match_count_chart(sweep), width="stretch", key="match_count_chart")
 if current is not None:
     st.caption(
-        f"Bei {n_seeds} Teams: Einzel-K.-o. braucht im Mittel {current.mean_matches_single:.1f} Spiele, "
-        f"Doppel-K.-o. {current.mean_matches_double:.1f} - doppelt so viele (plus vereinzelt ein "
-        f"Bracket-Reset-Spiel, hier in {current.reset_rate:.1%} der Läufe). Der Fairness-Gewinn hat "
-        "einen echten, messbaren Preis: doppelt so viele Spiele und damit Spielzeit."
+        f"Bei {n_seeds} Teams und Rating-Vorsprung {favorite_edge}: Einzel-K.-o. braucht {_de(current.mean_matches_single)} Spiele, "
+        f"Doppel-K.-o. im Mittel {_de(current.mean_matches_double)} - doppelt so viele, dazu ein zweites Finale, wenn es zum "
+        f"Bracket-Reset kommt (hier in {_de(current.reset_rate * 100)} % der Läufe). Die zweite Chance kostet also rund doppelt "
+        "so viele Spiele und damit Spielzeit."
     )
 
 st.markdown("---")
@@ -168,16 +178,15 @@ with st.expander("🚧 Wo die Annahmen enden"):
         """
 - **Nur Zweierpotenzen als Teilnehmerzahl.** Kein Freilos-Mechanismus wie in Stück 2 - hier bewusst
   ausgeklammert, um die Verlierer-Baum-Konstruktion nicht zusätzlich zu verkomplizieren.
-- **Verlierer-Baum-Paarung ist eine wohldefinierte, aber nicht die einzig "offizielle" Regel.** Reale
-  Turnierplattformen (Toornament, Challonge, ...) variieren in der genauen Paarung innerhalb einer
-  Minor-Runde - die Minor-/Major-Grundstruktur mit gekreuzter Einordnung der frischen Verlierer
-  (verhindert sofortige Wiederholungsspiele bis zur vorletzten Stufe) ist Standard, die Reihenfolge
-  innerhalb einer Runde nicht. In der letzten Stufe, in den Minor-Runden und im Finale bleiben
-  Wiederholungen möglich.
+- **Die Verlierer-Baum-Paarung ist eine wohldefinierte, aber nicht die einzig "offizielle" Regel.** Turnier-
+  organisatoren besetzen den Verlierer-Baum mit verschiedenen Verfahren; ein häufiges Ziel ist, bereits
+  gespielte Paarungen möglichst spät zu wiederholen (Toornament). Die Kreuzung hier verhindert Wiederholungen
+  in den Major-Runden bis zur vorletzten Stufe. In den Minor-Runden (Paarung nach Listenreihenfolge), in der
+  letzten Stufe und im Finale kommen sie vor - in den Minor-Runden bei gleich starken Teams in 25 % (8), 57 %
+  (16) bzw. 83 % (32 Teams) der Turniere (4.000 Läufe).
 - **Kein Remis, keine echten Ergebnisse** - reiner Elo-Münzwurf wie in Stück 2.
-- **Der gemessene Fairness-Gewinn braucht einen echten Stärkeunterschied.** Bei Rating-Vorsprung 0
-  (Preset "Ausgeglichenes Feld") verschwindet der Effekt fast vollständig - der Verlierer-Baum schützt
-  vor Pech, nicht vor Gleichstand.
+- **Der Gewinn für den Favoriten braucht einen Stärkeunterschied.** Bei Rating-Vorsprung 0
+  (Preset "Ausgeglichenes Feld") hat jedes Team in beiden Formaten rechnerisch genau die Siegchance 1/n.
         """
     )
 
@@ -185,11 +194,11 @@ with st.expander("📐 Mathematische Formulierung"):
     st.markdown(
         r"""
 **Gewinner-Baum**: identische Setzlisten-Rekursion wie Stück 2 (`standard_seed_order`). **Verlierer-
-Baum**: WB-Runde $r$ liefert $n/2^r$ frische Verlierer. Jede LB-Etappe ab der zweiten hat eine
+Baum**: WB-Runde $r$ liefert $n/2^r$ frische Verlierer. Jede der $k{-}1$ LB-Etappen hat eine
 Minor-Phase (bisherige LB-Teilnehmer spielen gegeneinander) und eine Major-Phase (Minor-Sieger gegen
 die frischen WB-Verlierer derselben Ebene, und zwar gekreuzt: der Minor-Sieger $i$ trifft den Verlierer des
 Nachbarspiels $i \oplus 1$, sonst träfe er sofort das Team wieder, das ihn aus dem Gewinner-Baum geworfen hat) -
-$k{-}1$ solcher Doppel-Etappen für $n=2^k$ Teams, macht insgesamt $2(k{-}1)$ LB-Runden. Gesamtspielzahl ohne Bracket-Reset: $2n-2$ (jedes ausscheidende Team
+macht für $n=2^k$ Teams insgesamt $2(k{-}1)$ LB-Runden. Gesamtspielzahl ohne Bracket-Reset: $2n-2$ (jedes ausscheidende Team
 verliert genau zweimal, der Champion höchstens einmal); mit Reset: $2n-1$.
 
 **Bracket-Reset**: das Finale zwischen Gewinner-Baum-Champion (0 Niederlagen) und Verlierer-Baum-

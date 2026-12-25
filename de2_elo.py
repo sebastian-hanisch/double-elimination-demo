@@ -1,4 +1,4 @@
-"""Elo-Erwartungswert-Formel (Arpad Elo, USCF/FIDE-Standard) - identischer Mechanismus wie
+"""Logistische Elo-Erwartungsformel mit Skala 400 (nach Arpad Elo) - identischer Mechanismus wie
 bracket-seeding-demo (bs_elo.py), hier ohne Cross-Repo-Import selbststaendig portiert."""
 
 from __future__ import annotations

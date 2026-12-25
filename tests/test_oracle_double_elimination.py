@@ -73,6 +73,11 @@ def test_oracle_hand_example_four_teams_equal_strength():
     assert abs(reset - 0.5) < 1e-12 and abs(matches - 6.5) < 1e-12        # 2n - 2 = 6 Spiele, in der Hälfte der Fälle ein Reset-Spiel dazu
 
 
+def test_oracle_equal_strength_eight_teams_all_one_eighth():
+    champ, _matches, _reset = exact_double_elimination(8, {s: 1500.0 for s in range(1, 9)})
+    assert all(abs(champ[s] - 0.125) < 1e-12 for s in range(1, 9))
+
+
 @pytest.mark.parametrize("n, edge", [(4, 500), (4, 0), (8, 500), (8, 200), (8, 0)])
 def test_simulation_matches_exhaustive_enumeration(n, edge):
     ratings = {s: 1500.0 for s in range(1, n + 1)}
