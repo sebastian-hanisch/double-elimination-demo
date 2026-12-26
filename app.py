@@ -72,6 +72,17 @@ zwischen beiden Bäumen kann sogar zweimal gespielt werden (**Bracket-Reset**), 
 Finalist das erste Finale gewinnt - beide stünden dann bei einer Niederlage.
 """
 )
+
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/doppel-ko-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Beim gewöhnlichen **K.-o.-Turnier** ist nach der ersten Niederlage Schluss. Das **Doppel-K.-o.-System** gibt eine zweite Chance: Wer im Gewinner-Baum verliert, wechselt in den Verlierer-Baum und scheidet erst mit der zweiten Niederlage aus. Im Finale treffen die Sieger beider Bäume aufeinander. Gewinnt das Team aus dem Verlierer-Baum die erste Partie, folgt eine entscheidende zweite. Die Demo spielt solche Turniere mit einem stärkeren Team durch. Sie zeigt: Dieses Team gewinnt häufiger als beim gewöhnlichen K.-o., dafür sind deutlich mehr Partien nötig. Sind alle gleich stark, erhöht die zweite Chance keinem Team die Siegchance.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/doppel-ko-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
 st.caption(
     "Baut auf Stück 2 (bracket-seeding-demo) auf: identische Setzliste für den Gewinner-Baum. Neu ist "
     "der Verlierer-Baum (Minor-/Major-Rundenstruktur, siehe README) und die Frage: hilft die zweite "
@@ -191,6 +202,22 @@ with st.expander("🚧 Wo die Annahmen enden"):
     )
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/doppel-ko-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben sind $n = 2^k$ Teams mit Stärkezahlen und die Setzliste für den Gewinner-Baum. Gesucht ist per Simulation, wie oft das Team auf Setzplatz 1 gewinnt und wie viele Partien nötig sind, mit und ohne zweite Chance.
+
+| Symbol | Bedeutung |
+|---|---|
+| $n$, $k$ | Zahl der Teams; $k$ ist die Zahl der Runden im Gewinner-Baum, $n = 2^k$ |
+| $r$ | Runde im Gewinner-Baum; sie liefert $n/2^r$ neue Verlierer |
+| $i$, $i \oplus 1$ | Nummer eines Spiels und die seines Nachbarspiels (gekreuzte Einordnung der neuen Verlierer) |
+| $2n-2$, $2n-1$ | Zahl aller Partien ohne und mit zweiter Finalpartie (Bracket-Reset) |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/doppel-ko-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Gewinner-Baum**: identische Setzlisten-Rekursion wie Stück 2 (`standard_seed_order`). **Verlierer-
